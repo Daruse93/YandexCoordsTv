@@ -17,7 +17,7 @@ function check($test, $message) {
 }
 $site = realpath($argv[1] ?? '');
 $scenario = $argv[2] ?? '';
-if (!$site || !in_array($scenario, ['clean', 'upgrade'], true) || !preg_match('~modx-3\.2\.[45]-pl$~', $site)) {
+if (!$site || !in_array($scenario, ['clean', 'upgrade'], true) || !preg_match('~modx-3\.(?:0\.6|1\.1|2\.[45])-pl$~', $site)) {
     throw new RuntimeException('Disposable CI-only path required');
 }
 require $site . '/config.core.php';

@@ -9,14 +9,23 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scenario: [clean, upgrade]
         include:
           - scenario: clean
+            case: clean
             modx: '3.2.5'
             php: '8.3'
           - scenario: upgrade
+            case: upgrade
             modx: '3.2.4'
             php: '8.5'
+          - scenario: clean
+            case: clean-modx30
+            modx: '3.0.6'
+            php: '8.1'
+          - scenario: clean
+            case: clean-modx31
+            modx: '3.1.1'
+            php: '8.1'
     services:
       mysql:
         image: mysql:8.0
@@ -99,18 +108,18 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: qa-ui-${{ matrix.scenario }}
+          name: qa-ui-${{ matrix.case }}
           path: ${{ runner.temp }}/qa-ui/
           retention-days: 7
       - name: Preserve verified transport and hash
-        if: matrix.scenario == 'clean'
+        if: matrix.case == 'clean'
         run: |
           mkdir -p "$RUNNER_TEMP/package-artifact"
           cp "$MODX_SITE/core/packages/yandexcoordstv-2.0.4-beta.transport.zip" "$RUNNER_TEMP/package-artifact/"
           cd "$RUNNER_TEMP/package-artifact"
           sha256sum *.zip > SHA256SUMS
       - uses: actions/upload-artifact@v4
-        if: matrix.scenario == 'clean'
+        if: matrix.case == 'clean'
         with:
           name: yandexcoordstv-2.0.4-beta
           path: ${{ runner.temp }}/package-artifact/

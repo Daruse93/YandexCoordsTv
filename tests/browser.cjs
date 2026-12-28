@@ -66,12 +66,16 @@ const path = require('node:path');
             assert.notEqual(value, '44.790387,20.475094', 'map click updates field');
             assert.match(value, /^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/);
             assert.equal(await page.evaluate(id => Ext.getCmp(id).getValue(), await field.getAttribute('id')), value);
-            const marker = await map.locator('.leaflet-marker-icon').boundingBox();
-            assert.ok(marker, 'marker visible after map click');
-            await page.mouse.move(marker.x+marker.width/2, marker.y+marker.height/2);
-            await page.mouse.down();
-            await page.mouse.move(marker.x+marker.width/2+35,marker.y+marker.height/2+25,{steps:8});
-            await page.mouse.up();
+            const marker = map.locator('.leaflet-marker-icon');
+            await marker.waitFor({state:'visible'});
+            // Clicking changes the field, which pans the map to the point. Wait
+            // for the marker to stop moving before a real drag, and let the
+            // locator ensure it is within the viewport and receives pointer input.
+            await page.waitForFunction(() => {
+                const mapEl = document.querySelector('.yandexcoordstv__map');
+                return mapEl && !mapEl.querySelector('.leaflet-pan-anim');
+            });
+            await marker.dragTo(map, {sourcePosition:{x:12,y:16},targetPosition:{x:Math.floor(bounds.width/2)+55,y:Math.floor(bounds.height/2)+35}});
             await page.waitForFunction(({id,value})=>document.getElementById(id).value!==value,{id:await field.getAttribute('id'),value});
             const dragged = await field.inputValue();
             assert.equal(await page.evaluate(id => Ext.getCmp(id).getValue(), await field.getAttribute('id')), dragged, 'drag syncs Ext field');
