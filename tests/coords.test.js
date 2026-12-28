@@ -1,7 +1,7 @@
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const widget = require('../assets/components/yandexcoordstv/js/mgr/yandexcoordstv.js');
+const widget = require('../assets/components/yandexcoordstv/js/mgr/yandexcoordstv-v203.js');
 
 test('parse existing text; reject invalid values and injected code', () => {
     assert.deepEqual(widget.parse(' 55.753994, 37.622093 '), [55.753994, 37.622093]);

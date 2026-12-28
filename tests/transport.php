@@ -84,7 +84,7 @@ if ($scenario === 'upgrade') {
     setting($modx, 'yandexcoordstv.tiles_key', 'test-tile-key');
     [$tvId, $resourceId] = seedTV($modx, 'coordsLegacy', '44.790387,20.475094');
 }
-$signature = 'yandexcoordstv-2.0.2-beta';
+$signature = 'yandexcoordstv-2.0.3-beta';
 $p = $modx->getObject(modTransportPackage::class, ['signature' => $signature]) ?: packageRecord($modx, $signature, 2);
 check($p->install(), 'MODX package install returned success');
 $modx->getCacheManager()->refresh();
