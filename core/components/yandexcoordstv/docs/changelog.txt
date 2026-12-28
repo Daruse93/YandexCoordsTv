@@ -1,8 +1,9 @@
-2.0.4-beta (MODX 3 only)
+2.0.4-pl (MODX 3.0.6+, PHP 8.1+)
 - Automatically display the configured map when a TV becomes visible; remove Pick on map / Hide map.
 - Keep manual input on missing/disabled or failed Tiles access; explain that newly generated keys may need activation time.
 - Prevent selection before a tile is loaded and after tile errors; keep form save and draggable markers.
 - Fingerprint manager assets and renderer/template paths to avoid stale upgrade caches.
+- Verified clean installation on MODX 3.0.6 / PHP 8.1, 3.1.1 / PHP 8.1, 3.2.5 / PHP 8.3, legacy migration fixture on 3.2.4 / PHP 8.5, and real Yandex Tiles on FastDieta MODX 3.2.5. MIGX integration is not certified.
 
 2.0.3-beta (MODX 3 only)
 - Versioned physical JS/CSS asset filenames to avoid stale static hosting caches even when query strings change.

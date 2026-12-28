@@ -27,7 +27,7 @@ $modx->initialize('mgr');
 $modx->setLogLevel(modX::LOG_LEVEL_INFO);
 $modx->setLogTarget('ECHO');
 $builder = new modPackageBuilder($modx);
-$builder->createPackage('yandexcoordstv', '2.0.4', 'beta');
+$builder->createPackage('yandexcoordstv', '2.0.4', 'pl');
 $builder->registerNamespace('yandexcoordstv', false, true, '{core_path}components/yandexcoordstv/', '{assets_path}components/yandexcoordstv/');
 
 $category = $modx->newObject(modCategory::class);
@@ -87,7 +87,7 @@ $builder->setPackageAttributes([
     'license' => file_get_contents($docs . 'license.txt'),
     'readme' => file_get_contents($docs . 'readme.txt'),
     'changelog' => file_get_contents($docs . 'changelog.txt'),
-    'requires' => ['modx' => '>=3.0.0'],
+    'requires' => ['modx' => '>=3.0.6', 'php' => '>=8.1.0'],
 ]);
 $builder->pack();
 $zip = MODX_CORE_PATH . 'packages/' . $builder->getSignature() . '.transport.zip';

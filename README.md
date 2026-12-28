@@ -1,5 +1,8 @@
 # YandexCoordsTv — MODX 3
 
+**2.0.4-pl:** MODX 3.0.6+, PHP 8.1+. CI: MODX 3.0.6/PHP 8.1, 3.1.1/PHP 8.1, 3.2.4/PHP 8.5 (legacy migration), 3.2.5/PHP 8.3; real Tiles QA: FastDieta (3.2.5). MIGX has not been certified.
+
+
 Тип TV для хранения координат в формате `широта,долгота` (например, `55.753994,37.622093`). Версия 2 предназначена только для MODX Revolution 3; исходная версия 1.0.2-beta для MODX 2 сохранена в истории Git.
 
 - Ручной ввод работает без ключа и сторонних запросов.

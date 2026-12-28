@@ -35,7 +35,7 @@ function packageRecord($modx, $signature, $major) {
     $p = $modx->newObject(modTransportPackage::class);
     $p->fromArray([
         'signature' => $signature, 'package_name' => 'yandexcoordstv', 'version_major' => $major,
-        'version_minor' => 0, 'version_patch' => $major === 1 ? 2 : 4, 'release' => 'beta',
+        'version_minor' => 0, 'version_patch' => $major === 1 ? 2 : 4, 'release' => $major === 1 ? 'beta' : 'pl',
         'source' => $signature . '.transport.zip', 'state' => 1, 'workspace' => 1, 'created' => date('Y-m-d H:i:s'),
     ], '', true, true);
     check($p->save(), "register $signature");
@@ -84,7 +84,7 @@ if ($scenario === 'upgrade') {
     setting($modx, 'yandexcoordstv.tiles_key', 'test-tile-key');
     [$tvId, $resourceId] = seedTV($modx, 'coordsLegacy', '44.790387,20.475094');
 }
-$signature = 'yandexcoordstv-2.0.4-beta';
+$signature = 'yandexcoordstv-2.0.4-pl';
 $p = $modx->getObject(modTransportPackage::class, ['signature' => $signature]) ?: packageRecord($modx, $signature, 2);
 check($p->install(), 'MODX package install returned success');
 $modx->getCacheManager()->refresh();

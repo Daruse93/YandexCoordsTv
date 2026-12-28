@@ -89,8 +89,8 @@ jobs:
       - name: Build MODX transport ZIP
         run: |
           php _build/build.transport.php "$MODX_SITE"
-          test -s "$MODX_SITE/core/packages/yandexcoordstv-2.0.4-beta.transport.zip"
-          unzip -tq "$MODX_SITE/core/packages/yandexcoordstv-2.0.4-beta.transport.zip"
+          test -s "$MODX_SITE/core/packages/yandexcoordstv-2.0.4-pl.transport.zip"
+          unzip -tq "$MODX_SITE/core/packages/yandexcoordstv-2.0.4-pl.transport.zip"
       - name: Install ZIP and check database objects
         run: |
           git show 63f1672980f66b38a5082edf3b21c2a5c7069b81:core/components/yandexcoordstv/elements/plugins/plugin.yandexcoordstv.php > "$RUNNER_TEMP/legacy-plugin.php"
@@ -115,12 +115,12 @@ jobs:
         if: matrix.case == 'clean'
         run: |
           mkdir -p "$RUNNER_TEMP/package-artifact"
-          cp "$MODX_SITE/core/packages/yandexcoordstv-2.0.4-beta.transport.zip" "$RUNNER_TEMP/package-artifact/"
+          cp "$MODX_SITE/core/packages/yandexcoordstv-2.0.4-pl.transport.zip" "$RUNNER_TEMP/package-artifact/"
           cd "$RUNNER_TEMP/package-artifact"
           sha256sum *.zip > SHA256SUMS
       - uses: actions/upload-artifact@v4
         if: matrix.case == 'clean'
         with:
-          name: yandexcoordstv-2.0.4-beta
+          name: yandexcoordstv-2.0.4-pl
           path: ${{ runner.temp }}/package-artifact/
           retention-days: 7
