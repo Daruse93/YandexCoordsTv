@@ -74,6 +74,12 @@
         const toggle = wrapper.querySelector('.yandexcoordstv__toggle');
         const status = wrapper.querySelector('.yandexcoordstv__status');
         const canvas = wrapper.querySelector('.yandexcoordstv__map');
+        const runtimeWarning = wrapper.querySelector('.yandexcoordstv__runtime-warning');
+        const initWarning = wrapper.querySelector('.yandexcoordstv__init-warning');
+        function showWarning(kind) {
+            if (runtimeWarning) runtimeWarning.hidden = kind !== 'tiles';
+            if (initWarning) initWarning.hidden = kind !== 'init';
+        }
         if (!input || !toggle || !status || !canvas) return;
         const lang = wrapper.dataset.yctLang === 'ru' ? 'ru' : 'en';
         const t = strings[lang];
@@ -142,7 +148,7 @@
         }
         function createMap() {
             const L = global.L;
-            if (!L) { status.textContent = t.error; return; }
+            if (!L) { showWarning('init'); status.textContent = t.error; return; }
             canvas.hidden = false;
             const point = parse(input.value);
             map = L.map(canvas, { attributionControl: true, maxZoom: 20, worldCopyJump: true })
@@ -158,6 +164,7 @@
             L.DomEvent.disableClickPropagation(logo);
             limitedLayer(L, key, lang, function () {
                 tilesFailed = true;
+                showWarning('tiles');
                 status.textContent = t.error;
             }).addTo(map);
             map.on('click', function (event) {
@@ -179,6 +186,7 @@
                 } catch (_) {
                     if (map) { map.remove(); map = null; }
                     canvas.hidden = true;
+                    showWarning('init');
                     status.textContent = t.error;
                 }
             } else {

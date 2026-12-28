@@ -84,7 +84,7 @@ if ($scenario === 'upgrade') {
     setting($modx, 'yandexcoordstv.tiles_key', 'test-tile-key');
     [$tvId, $resourceId] = seedTV($modx, 'coordsLegacy', '44.790387,20.475094');
 }
-$signature = 'yandexcoordstv-2.0.1-beta';
+$signature = 'yandexcoordstv-2.0.2-beta';
 $p = $modx->getObject(modTransportPackage::class, ['signature' => $signature]) ?: packageRecord($modx, $signature, 2);
 check($p->install(), 'MODX package install returned success');
 $modx->getCacheManager()->refresh();
@@ -106,7 +106,7 @@ if ($scenario === 'clean') {
     check($enabled->get('value') === '1' && $key->get('value') === 'test-tile-key', 'existing Tiles configuration preserved');
     check($modx->getObject(modSystemSetting::class, 'yandex_coords_tv_api_key')->get('value') === 'legacy-test-key', 'legacy API key preserved');
 }
-check(is_file(MODX_CORE_PATH . 'components/yandexcoordstv/tv/input-v2/yandexcoordstv.class.php'), 'renderer installed');
+check(is_file(MODX_CORE_PATH . 'components/yandexcoordstv/tv/input-v202/yandexcoordstv.class.php'), 'renderer installed');
 check(is_file(MODX_ASSETS_PATH . 'components/yandexcoordstv/vendor/leaflet/leaflet.js'), 'local Leaflet installed');
 $tv = $modx->getObject(modTemplateVar::class, $tvId);
 $row = $modx->getObject(modTemplateVarResource::class, ['tmplvarid' => $tvId, 'contentid' => $resourceId]);

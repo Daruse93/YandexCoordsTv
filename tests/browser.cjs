@@ -40,8 +40,21 @@ const path = require('node:path');
         assert.equal(tileRequests, 0, 'no tile requests before explicit action');
         if (scenario === 'clean') {
             assert.equal(await wrapper.locator('.yandexcoordstv__toggle').isVisible(), false);
+            const warning = wrapper.locator('.yandexcoordstv__config-warning');
+            assert.equal(await warning.isVisible(), true, 'missing key warning visible');
+            assert.equal(await warning.getAttribute('data-yct-state'), 'missing_key');
+            assert.equal(await warning.locator('a[href="https://developer.tech.yandex.ru/"]').count(), 1);
+            assert.equal(await warning.locator('a[href="?a=system/settings"]').count(), 1);
+            const appearance = await warning.locator('.error_container').evaluate(el => {
+                const css = getComputedStyle(el);
+                return {border:css.borderTopColor, background:css.backgroundColor};
+            });
+            assert.equal(appearance.border, 'rgb(207, 17, 36)', 'native red MODX warning border');
+            assert.equal(appearance.background, 'rgb(255, 153, 153)', 'native MODX warning background');
             await page.screenshot({path: path.join(output, 'manual-desktop.png')});
         } else {
+            assert.equal(await wrapper.locator('.yandexcoordstv__config-warning').count(), 0, 'no false configuration warning');
+            assert.equal(await wrapper.locator('.yandexcoordstv__runtime-warning').isVisible(), false);
             await wrapper.locator('.yandexcoordstv__toggle').click();
             await page.waitForFunction(() => [...document.querySelectorAll('.leaflet-tile')].some(t => t.classList.contains('leaflet-tile-loaded')));
             const map = wrapper.locator('.yandexcoordstv__map');
@@ -55,6 +68,8 @@ const path = require('node:path');
             failTiles = true;
             await map.locator('.leaflet-control-zoom-in').click();
             await wrapper.locator('.yandexcoordstv__status').filter({hasText:'Map unavailable'}).waitFor();
+            assert.equal(await wrapper.locator('.yandexcoordstv__runtime-warning').isVisible(), true, 'tile failure shown separately');
+            assert.equal(await wrapper.locator('.yandexcoordstv__init-warning').isVisible(), false);
             await page.screenshot({path:path.join(output, 'mock-map-error.png')});
         }
         await field.fill('45.123456,21.654321');
