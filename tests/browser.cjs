@@ -1,0 +1,80 @@
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+(async () => {
+    const scenario = process.argv[2], output = process.argv[3];
+    const resourceId = fs.readFileSync(path.join(process.env.MODX_SITE, 'ci-resource-id.txt'), 'utf8');
+    const browser = await chromium.launch({ headless: true });
+    const page = await browser.newPage({ viewport: { width: 1366, height: 900 } });
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    let tileRequests = 0, failTiles = false;
+    await page.route('**://tiles.api-maps.yandex.ru/**', route => {
+        tileRequests++;
+        if (failTiles) return route.fulfill({ status: 403, body: 'mock denied' });
+        return route.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#e9eadb" stroke="#bbb"/><path d="M0 128H256M128 0V256" stroke="#fff" stroke-width="10"/><text x="12" y="20" font-size="12" fill="#777">MOCK TILE</text></svg>' });
+    });
+    const managerUrl = 'http://127.0.0.1:8080/manager/';
+    try {
+        await page.goto(managerUrl);
+        await page.locator('#modx-login-username').fill('ci-admin');
+        await page.locator('#modx-login-password').fill('DisposableCiPassword987!');
+        await page.locator('#modx-login-btn').click();
+        await page.waitForFunction(() => !!window.MODx && !!window.Ext);
+        const url = managerUrl + '?a=resource/update&id=' + resourceId;
+        async function openTV() {
+            await page.goto(url);
+            await page.waitForFunction(() => !!window.Ext && !!Ext.getCmp('modx-panel-resource'));
+            await page.getByText('Template Variables', { exact: true }).first().click();
+            await page.locator('.yandexcoordstv__wrapper').first().waitFor({ state: 'visible' });
+            await page.waitForFunction(() => {
+                const field = document.querySelector('.yandexcoordstv__input');
+                return field && !!Ext.getCmp(field.id);
+            });
+        }
+        await openTV();
+        const wrapper = page.locator('.yandexcoordstv__wrapper').first();
+        const field = wrapper.locator('.yandexcoordstv__input');
+        assert.equal(await field.inputValue(), '44.790387,20.475094');
+        assert.equal(tileRequests, 0, 'no tile requests before explicit action');
+        if (scenario === 'clean') {
+            assert.equal(await wrapper.locator('.yandexcoordstv__toggle').isVisible(), false);
+            await page.screenshot({path: path.join(output, 'manual-desktop.png')});
+        } else {
+            await wrapper.locator('.yandexcoordstv__toggle').click();
+            await page.waitForFunction(() => [...document.querySelectorAll('.leaflet-tile')].some(t => t.classList.contains('leaflet-tile-loaded')));
+            const map = wrapper.locator('.yandexcoordstv__map');
+            const bounds = await map.boundingBox();
+            await map.click({ position: {x: Math.floor(bounds.width / 3), y: Math.floor(bounds.height / 3)} });
+            const value = await field.inputValue();
+            assert.notEqual(value, '44.790387,20.475094', 'map click updates field');
+            assert.match(value, /^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/);
+            assert.equal(await page.evaluate(id => Ext.getCmp(id).getValue(), await field.getAttribute('id')), value);
+            await page.screenshot({path:path.join(output, 'mock-map-desktop.png')});
+            failTiles = true;
+            await map.locator('.leaflet-control-zoom-in').click();
+            await wrapper.locator('.yandexcoordstv__status').filter({hasText:'Map unavailable'}).waitFor();
+            await page.screenshot({path:path.join(output, 'mock-map-error.png')});
+        }
+        await field.fill('45.123456,21.654321');
+        await field.blur();
+        await page.locator('#modx-abtn-save').click();
+        await page.waitForFunction(() => {
+            const panel = Ext.getCmp('modx-panel-resource');
+            return panel && panel.warnUnsavedChanges === false;
+        });
+        await openTV();
+        assert.equal(await page.locator('.yandexcoordstv__input').first().inputValue(), '45.123456,21.654321', 'saved through actual manager and reopened');
+        await page.setViewportSize({width: 390,height: 844});
+        await page.locator('.yandexcoordstv__wrapper').first().scrollIntoViewIfNeeded();
+        await page.screenshot({path:path.join(output,scenario+'-mobile.png')});
+        const d=await page.locator('.yandexcoordstv__wrapper').first().evaluate(el=>({width:el.getBoundingClientRect().width,parent:el.parentElement.getBoundingClientRect().width}));
+        assert.ok(d.width<=d.parent+1,'TV does not exceed its container');
+        assert.deepEqual(errors,[],'no unhandled JS errors');
+        console.log('Manager open/edit/save/reopen and width passed; tile requests intercepted:',tileRequests);
+    } catch(e) {
+        await page.screenshot({path:path.join(output,scenario+'-failure.png')}).catch(()=>{});
+        throw e;
+    } finally { await browser.close(); }
+})().catch(e=>{console.error(e);process.exitCode=1;});

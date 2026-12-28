@@ -1,8 +1,6 @@
 name: MODX transport integration
 on:
   pull_request:
-  push:
-    branches: [modx3-update]
 permissions:
   contents: read
 jobs:
@@ -12,6 +10,13 @@ jobs:
       fail-fast: false
       matrix:
         scenario: [clean, upgrade]
+        include:
+          - scenario: clean
+            modx: '3.2.5'
+            php: '8.3'
+          - scenario: upgrade
+            modx: '3.2.4'
+            php: '8.5'
     services:
       mysql:
         image: mysql:8.0
@@ -29,14 +34,14 @@ jobs:
           fetch-depth: 0
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.3'
+          php-version: ${{ matrix.php }}
           extensions: pdo_mysql, mysqli, gd, curl, mbstring, zip, dom, xml
-      - name: Download MODX 3.2.5 official package
+      - name: Download official MODX package
         run: |
-          curl --fail --location --retry 3 https://modx.s3.amazonaws.com/releases/3.2.5/modx-3.2.5-pl.zip -o "$RUNNER_TEMP/modx.zip"
+          curl --fail --location --retry 3 https://modx.s3.amazonaws.com/releases/${{ matrix.modx }}/modx-${{ matrix.modx }}-pl.zip -o "$RUNNER_TEMP/modx.zip"
           unzip -q "$RUNNER_TEMP/modx.zip" -d "$RUNNER_TEMP"
-          test -d "$RUNNER_TEMP/modx-3.2.5-pl/setup"
-          echo "MODX_SITE=$RUNNER_TEMP/modx-3.2.5-pl" >> "$GITHUB_ENV"
+          test -d "$RUNNER_TEMP/modx-${{ matrix.modx }}-pl/setup"
+          echo "MODX_SITE=$RUNNER_TEMP/modx-${{ matrix.modx }}-pl" >> "$GITHUB_ENV"
       - name: Install disposable MODX 3
         run: |
           cat > "$RUNNER_TEMP/modx-config.xml" <<EOF
@@ -81,6 +86,20 @@ jobs:
         run: |
           git show 63f1672980f66b38a5082edf3b21c2a5c7069b81:core/components/yandexcoordstv/elements/plugins/plugin.yandexcoordstv.php > "$RUNNER_TEMP/legacy-plugin.php"
           php tests/transport.php "$MODX_SITE" ${{ matrix.scenario }} "$RUNNER_TEMP/legacy-plugin.php"
+      - name: Test actual MODX manager with browser
+        run: |
+          npm install --no-save --no-package-lock playwright@1.58.2
+          npx playwright install chromium --with-deps
+          mkdir -p "$RUNNER_TEMP/qa-ui"
+          php -S 127.0.0.1:8080 -t "$MODX_SITE" > "$RUNNER_TEMP/qa-ui/php-server.log" 2>&1 &
+          for i in {1..20}; do curl --fail --silent http://127.0.0.1:8080/manager/ >/dev/null && break; sleep 1; done
+          node tests/browser.cjs ${{ matrix.scenario }} "$RUNNER_TEMP/qa-ui"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qa-ui-${{ matrix.scenario }}
+          path: ${{ runner.temp }}/qa-ui/
+          retention-days: 7
       - name: Preserve verified transport and hash
         if: matrix.scenario == 'clean'
         run: |
