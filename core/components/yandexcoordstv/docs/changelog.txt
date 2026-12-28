@@ -1,4 +1,5 @@
 2.0.4-pl (MODX 3.0.6+, PHP 8.1+)
+- Use native MODX lexicon keys for all field messages, respecting effective Manager culture (RU/EN), including tile-error and zoom controls.
 - Automatically display the configured map when a TV becomes visible; remove Pick on map / Hide map.
 - Keep manual input on missing/disabled or failed Tiles access; explain that newly generated keys may need activation time.
 - Prevent selection before a tile is loaded and after tile errors; keep form save and draggable markers.

@@ -1,7 +1,7 @@
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const widget = require('../assets/components/yandexcoordstv/js/mgr/yandexcoordstv-v204.js');
+const widget = require('../assets/components/yandexcoordstv/js/mgr/yandexcoordstv-v204pl.js');
 
 test('parse existing text; reject invalid values and injected code', () => {
     assert.deepEqual(widget.parse(' 55.753994, 37.622093 '), [55.753994, 37.622093]);
@@ -39,7 +39,7 @@ function wrapper(id, key, value) {
     const input = element({ id, value }), status = element(), map = element(), runtimeWarning = element(), initWarning = element();
     return {
         isConnected: true, input, status, map, runtimeWarning, initWarning, clientWidth: 600, clientHeight: 50,
-        dataset: {yctLang: 'en', yctKey: key, yctAssets: '/assets/', yctBlank: '1'},
+        dataset: {yctLang: 'en', yctKey: key, yctAssets: '/assets/', yctBlank: '1', yctInvalid: 'invalid coordinate', yctError: 'Map unavailable', yctOutside: 'outside', yctHint: 'pick point', yctYandex: 'Yandex Maps', yctZoomin: 'Zoom in', yctZoomout: 'Zoom out', yctMarker: 'Marker'},
         querySelector(selector) {
             return {'.yandexcoordstv__input': input, '.yandexcoordstv__status': status, '.yandexcoordstv__map': map, '.yandexcoordstv__runtime-warning': runtimeWarning, '.yandexcoordstv__init-warning': initWarning}[selector];
         },
@@ -70,6 +70,7 @@ test('auto-visible maps, manual-only, hidden TV, independent Ext sync and tile-e
             };
             maps.push(map); return map;
         },
+        control: { zoom() { return { addTo() {} }; } },
         marker(point) {
             const marker = {
                 point, events: {}, addTo() { return this; }, on(e, f) { this.events[e] = f; },

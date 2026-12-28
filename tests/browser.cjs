@@ -37,6 +37,8 @@ const path = require('node:path');
         const wrapper = page.locator('.yandexcoordstv__wrapper').first();
         const field = wrapper.locator('.yandexcoordstv__input');
         assert.equal(await field.inputValue(), '44.790387,20.475094');
+        assert.equal(await wrapper.getAttribute('data-yct-lang'), 'en');
+        assert.match(await wrapper.getAttribute('data-yct-hint'), /Click on the map/);
         if (scenario === 'clean') {
             assert.equal(await wrapper.locator('.yandexcoordstv__toggle').count(), 0);
             assert.equal(await wrapper.locator('.yandexcoordstv__map').isVisible(), false);
@@ -109,6 +111,16 @@ const path = require('node:path');
         await page.screenshot({path:path.join(output,scenario+'-mobile.png')});
         const d=await page.locator('.yandexcoordstv__wrapper').first().evaluate(el=>({width:el.getBoundingClientRect().width,parent:el.parentElement.getBoundingClientRect().width}));
         assert.ok(d.width<=d.parent+1,'TV does not exceed its container');
+        await page.setViewportSize({width:1366,height:900});
+        await page.goto(url + '&cultureKey=ru');
+        await page.waitForFunction(() => !!window.Ext && !!Ext.getCmp('modx-panel-resource'));
+        await page.getByText(/^(?:Template Variables|\u0414\u043e\u043f\u043e\u043b\u043d\u0438\u0442\u0435\u043b\u044c\u043d\u044b\u0435 \u043f\u043e\u043b\u044f \(TV\))$/).first().click();
+        await page.locator('.yandexcoordstv__wrapper').first().waitFor({state:'visible'});
+        assert.equal(await page.locator('html').getAttribute('lang'), 'ru', 'effective Manager language');
+        assert.equal(await page.locator('.yandexcoordstv__wrapper').first().getAttribute('data-yct-lang'), 'ru', 'TV uses effective Manager language');
+        assert.match(await page.locator('.yandexcoordstv__wrapper').first().getAttribute('data-yct-hint'), /\u041d\u0430\u0436\u043c\u0438\u0442\u0435/);
+        if (scenario==='clean') assert.match(await page.locator('.yandexcoordstv__config-warning').first().innerText(), /\u041a\u0430\u0440\u0442\u0430 \u043d\u0435\u0434\u043e\u0441\u0442\u0443\u043f\u043d\u0430/);
+        await page.screenshot({path:path.join(output,scenario+'-ru.png')});
         assert.deepEqual(errors,[],'no unhandled JS errors');
         console.log('Manager open/edit/save/reopen and width passed; tile requests intercepted:',tileRequests);
     } catch(e) {

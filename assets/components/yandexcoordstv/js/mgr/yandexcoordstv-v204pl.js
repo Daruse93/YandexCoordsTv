@@ -4,10 +4,6 @@
     const POS = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/;
     const LIMIT = 85.05112878;
     const DEFAULT = [55.753994, 37.622093];
-    const strings = {
-        en: { invalid: 'Enter latitude, longitude (e.g. 55.75,37.62).', error: 'Map unavailable. You can still enter coordinates manually.', outside: 'Saved point is outside the map projection; manual input remains available.', hint: 'Click on the map or drag the marker to choose coordinates.' },
-        ru: { invalid: 'Введите широту, долготу (например, 55.75,37.62).', error: 'Карта недоступна. Координаты можно ввести вручную.', outside: 'Точка вне проекции карты; доступен ручной ввод.', hint: 'Нажмите на карту или перетащите метку.' }
-    };
     const instances = new Map();
     function parse(value) {
         const parts = String(value).trim().split(',').map(x => x.trim());
@@ -81,7 +77,7 @@
         }
         if (!input || !status || !canvas) return;
         const lang = wrapper.dataset.yctLang === 'ru' ? 'ru' : 'en';
-        const t = strings[lang];
+        const t = { invalid: wrapper.dataset.yctInvalid, error: wrapper.dataset.yctError, outside: wrapper.dataset.yctOutside, hint: wrapper.dataset.yctHint, yandex: wrapper.dataset.yctYandex, zoomIn: wrapper.dataset.yctZoomin, zoomOut: wrapper.dataset.yctZoomout, marker: wrapper.dataset.yctMarker };
         const key = wrapper.dataset.yctKey || '';
         // Discard the key attribute after reading. Tiles API keys are explicitly
         // browser-side, restricted to allowed origins in the provider console.
@@ -116,7 +112,7 @@
             if (marker) marker.setLatLng(point);
             else {
                 marker = global.L.marker(point, {
-                    draggable: true,
+                    draggable: true, alt: t.marker, title: t.marker,
                     icon: global.L.icon({
                         iconUrl: wrapper.dataset.yctAssets + 'vendor/leaflet/images/marker-icon.png',
                         iconRetinaUrl: wrapper.dataset.yctAssets + 'vendor/leaflet/images/marker-icon-2x.png',
@@ -151,15 +147,16 @@
             if (!L) { showWarning('init'); status.textContent = t.error; return; }
             canvas.hidden = false;
             const point = parse(input.value);
-            map = L.map(canvas, { attributionControl: true, maxZoom: 20, worldCopyJump: true })
+            map = L.map(canvas, { attributionControl: true, zoomControl: false, maxZoom: 20, worldCopyJump: true })
                 .setView(point && Math.abs(point[0]) <= LIMIT ? point : DEFAULT, 9);
             map.attributionControl.setPrefix(false);
+            L.control.zoom({ zoomInTitle: t.zoomIn, zoomOutTitle: t.zoomOut }).addTo(map);
             const logo = L.DomUtil.create('a', 'yandexcoordstv__logo', canvas);
             logo.href = 'https://yandex.ru/maps/';
             logo.target = '_blank';
             logo.rel = 'noopener noreferrer';
             const image = L.DomUtil.create('img', '', logo);
-            image.alt = lang === 'ru' ? 'Яндекс Карты' : 'Yandex Maps';
+            image.alt = t.yandex;
             image.src = wrapper.dataset.yctAssets + 'vendor/yandex/yndex_logo_' + lang + '.svg';
             L.DomEvent.disableClickPropagation(logo);
             limitedLayer(L, key, lang, function () { tilesReady = true; }, function () {
