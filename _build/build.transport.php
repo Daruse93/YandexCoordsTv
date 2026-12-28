@@ -27,7 +27,7 @@ $modx->initialize('mgr');
 $modx->setLogLevel(modX::LOG_LEVEL_INFO);
 $modx->setLogTarget('ECHO');
 $builder = new modPackageBuilder($modx);
-$builder->createPackage('yandexcoordstv', '2.0.3', 'beta');
+$builder->createPackage('yandexcoordstv', '2.0.4', 'beta');
 $builder->registerNamespace('yandexcoordstv', false, true, '{core_path}components/yandexcoordstv/', '{assets_path}components/yandexcoordstv/');
 
 $category = $modx->newObject(modCategory::class);

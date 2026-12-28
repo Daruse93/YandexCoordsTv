@@ -1,7 +1,7 @@
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const widget = require('../assets/components/yandexcoordstv/js/mgr/yandexcoordstv-v203.js');
+const widget = require('../assets/components/yandexcoordstv/js/mgr/yandexcoordstv-v204.js');
 
 test('parse existing text; reject invalid values and injected code', () => {
     assert.deepEqual(widget.parse(' 55.753994, 37.622093 '), [55.753994, 37.622093]);
@@ -36,20 +36,21 @@ function element(initial = {}) {
     }, initial);
 }
 function wrapper(id, key, value) {
-    const input = element({ id, value }), button = element(), status = element(), map = element();
+    const input = element({ id, value }), status = element(), map = element(), runtimeWarning = element(), initWarning = element();
     return {
-        isConnected: true, input, button, status, map,
+        isConnected: true, input, status, map, runtimeWarning, initWarning, clientWidth: 600, clientHeight: 50,
         dataset: {yctLang: 'en', yctKey: key, yctAssets: '/assets/', yctBlank: '1'},
         querySelector(selector) {
-            return {'.yandexcoordstv__input': input, '.yandexcoordstv__toggle': button, '.yandexcoordstv__status': status, '.yandexcoordstv__map': map}[selector];
+            return {'.yandexcoordstv__input': input, '.yandexcoordstv__status': status, '.yandexcoordstv__map': map, '.yandexcoordstv__runtime-warning': runtimeWarning, '.yandexcoordstv__init-warning': initWarning}[selector];
         },
         removeAttribute() {},
         closest() { return null; }
     };
 }
-test('manual-only, independent map instances, Ext sync and tile-error fallback', () => {
+test('auto-visible maps, manual-only, hidden TV, independent Ext sync and tile-error fallback', async () => {
     let dirty = 0;
-    const fields = {}, maps = [], markers = [], formFields = [], layers = [];
+    const fields = {}, maps = [], markers = [], formFields = [], layers = [], observers = [];
+    global.ResizeObserver = class { constructor(callback) { this.callback = callback; observers.push(this); } observe() {} disconnect() {} };
     global.Ext = { getCmp(id) { return id === 'modx-panel-resource' ? {getForm: () => ({add: f => formFields.push(f)})} : fields[id]; } };
     global.MODx = {
         load(config) {
@@ -91,15 +92,27 @@ test('manual-only, independent map instances, Ext sync and tile-error fallback',
     const manual = wrapper('tv1', '', '');
     const a = wrapper('tv2', 'key', '44.1,20.2');
     const b = wrapper('tv3', 'key', '');
+    b.clientWidth = 0; b.clientHeight = 0;
     for (const w of [manual, a, b]) widget.mount(w);
     assert.equal(formFields.length, 3);
-    assert.equal(manual.button.hidden, true);
+    assert.equal(manual.map.hidden, true);
+    assert.equal(observers.length, 2);
     assert.equal(fields.tv1.config.validator('0,0'), true);
     assert.notEqual(fields.tv1.config.validator('99,0'), true);
-    assert.equal(maps.length, 0);
-    for (const w of [a,b]) { w.button.dispatchEvent(new Event('click')); }
-    assert.equal(maps.length, 2);
+    assert.equal(maps.length, 1, 'visible enabled TV opens automatically; hidden TV waits');
+    assert.equal(a.map.hidden, false);
+    assert.equal(b.map.hidden, true);
+    b.clientWidth = 600; b.clientHeight = 50; observers[1].callback();
+    assert.equal(maps.length, 2, 'hidden TV opens automatically once visible');
+    assert.equal(b.map.hidden, false);
+    observers[1].callback();
+    assert.equal(maps.length, 2, 'resize does not duplicate the map');
     assert.deepEqual(maps[0].center, [44.1,20.2]);
+    maps[0].events.click({latlng: {lat: 44.5, lng: 20.6}});
+    assert.equal(a.input.value, '44.1,20.2', 'no point selection before a tile is available');
+    const loaded = [layers[0], layers[1]].map(layer=>layer.createTile({x:1,y:2,z:3},()=>{}));
+    await new Promise(resolve=>setTimeout(resolve, 120));
+    for (const tile of loaded) tile.onload();
     maps[0].events.click({latlng: {lat: 44.5, lng: 20.6}});
     assert.equal(a.input.value, '44.5,20.6');
     assert.equal(fields.tv2.value, '44.5,20.6');
@@ -113,14 +126,16 @@ test('manual-only, independent map instances, Ext sync and tile-error fallback',
     assert.ok(dirty > 0);
     // Second TV remains functional when the first tile request reports an error.
     const tile = layers[0].createTile({x: 1,y: 2,z: 3}, () => {});
-    return new Promise(resolve => setTimeout(() => {
-        tile.onerror();
-        assert.match(a.status.textContent,/unavailable/);
-        maps[0].events.click({latlng:{lat:1,lng:2}});
-        assert.equal(a.input.value, '44.5,20.6');
-        a.input.value = '5,6';
-        a.input.dispatchEvent(new Event('change'));
-        assert.deepEqual(maps[0].center,[5,6]);
-        resolve();
-    }, 100));
+    await new Promise(resolve => setTimeout(resolve, 80));
+    tile.onerror();
+    assert.match(a.status.textContent,/unavailable/);
+    assert.equal(a.runtimeWarning.hidden,false);
+    assert.equal(a.initWarning.hidden,true);
+    maps[0].events.click({latlng:{lat:1,lng:2}});
+    assert.equal(a.input.value, '44.5,20.6');
+    a.input.value = '5,6';
+    a.input.dispatchEvent(new Event('change'));
+    assert.deepEqual(maps[0].center,[5,6]);
+    assert.equal(b.runtimeWarning.hidden,true);
+    delete global.ResizeObserver;
 });

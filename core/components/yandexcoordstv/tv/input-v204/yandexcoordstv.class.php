@@ -2,12 +2,12 @@
 
 use MODX\Revolution\modTemplateVarInputRender;
 
-if (!class_exists('YandexCoordsTv202InputRender', false)) {
-class YandexCoordsTv202InputRender extends modTemplateVarInputRender
+if (!class_exists('YandexCoordsTv204InputRender', false)) {
+class YandexCoordsTv204InputRender extends modTemplateVarInputRender
 {
     public function getTemplate()
     {
-        return $this->modx->getOption('core_path', null, MODX_CORE_PATH) . 'components/yandexcoordstv/tv/tpl/yandexcoordstv-v202.tpl';
+        return $this->modx->getOption('core_path', null, MODX_CORE_PATH) . 'components/yandexcoordstv/tv/tpl/yandexcoordstv-v204.tpl';
     }
 
     public function process($value, array $params = [])
@@ -23,4 +23,4 @@ class YandexCoordsTv202InputRender extends modTemplateVarInputRender
     }
 }
 }
-return 'YandexCoordsTv202InputRender';
+return 'YandexCoordsTv204InputRender';

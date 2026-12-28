@@ -35,7 +35,7 @@ function packageRecord($modx, $signature, $major) {
     $p = $modx->newObject(modTransportPackage::class);
     $p->fromArray([
         'signature' => $signature, 'package_name' => 'yandexcoordstv', 'version_major' => $major,
-        'version_minor' => 0, 'version_patch' => $major === 1 ? 2 : 0, 'release' => 'beta',
+        'version_minor' => 0, 'version_patch' => $major === 1 ? 2 : 4, 'release' => 'beta',
         'source' => $signature . '.transport.zip', 'state' => 1, 'workspace' => 1, 'created' => date('Y-m-d H:i:s'),
     ], '', true, true);
     check($p->save(), "register $signature");
@@ -84,7 +84,7 @@ if ($scenario === 'upgrade') {
     setting($modx, 'yandexcoordstv.tiles_key', 'test-tile-key');
     [$tvId, $resourceId] = seedTV($modx, 'coordsLegacy', '44.790387,20.475094');
 }
-$signature = 'yandexcoordstv-2.0.3-beta';
+$signature = 'yandexcoordstv-2.0.4-beta';
 $p = $modx->getObject(modTransportPackage::class, ['signature' => $signature]) ?: packageRecord($modx, $signature, 2);
 check($p->install(), 'MODX package install returned success');
 $modx->getCacheManager()->refresh();
@@ -106,8 +106,11 @@ if ($scenario === 'clean') {
     check($enabled->get('value') === '1' && $key->get('value') === 'test-tile-key', 'existing Tiles configuration preserved');
     check($modx->getObject(modSystemSetting::class, 'yandex_coords_tv_api_key')->get('value') === 'legacy-test-key', 'legacy API key preserved');
 }
-check(is_file(MODX_CORE_PATH . 'components/yandexcoordstv/tv/input-v202/yandexcoordstv.class.php'), 'renderer installed');
+check(is_file(MODX_CORE_PATH . 'components/yandexcoordstv/tv/input-v204/yandexcoordstv.class.php'), 'renderer installed');
 check(is_file(MODX_ASSETS_PATH . 'components/yandexcoordstv/vendor/leaflet/leaflet.js'), 'local Leaflet installed');
+check(is_file(MODX_ASSETS_PATH . 'components/yandexcoordstv/js/mgr/yandexcoordstv-v204.js'), 'fingerprinted JS installed');
+check(is_file(MODX_ASSETS_PATH . 'components/yandexcoordstv/css/mgr/default-v204.css'), 'fingerprinted CSS installed');
+check(is_file(MODX_CORE_PATH . 'components/yandexcoordstv/tv/tpl/yandexcoordstv-v204.tpl'), 'fingerprinted template installed');
 $tv = $modx->getObject(modTemplateVar::class, $tvId);
 $row = $modx->getObject(modTemplateVarResource::class, ['tmplvarid' => $tvId, 'contentid' => $resourceId]);
 check($tv->get('type') === 'yandexcoordstv', 'TV type preserved');

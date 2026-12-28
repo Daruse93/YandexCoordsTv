@@ -5,8 +5,8 @@
     const LIMIT = 85.05112878;
     const DEFAULT = [55.753994, 37.622093];
     const strings = {
-        en: { invalid: 'Enter latitude, longitude (e.g. 55.75,37.62).', error: 'Map unavailable. You can still enter coordinates manually.', outside: 'Saved point is outside the map projection; manual input remains available.', show: 'Pick on map', hide: 'Hide map', hint: 'Click on the map or drag the marker to choose coordinates.' },
-        ru: { invalid: 'Введите широту, долготу (например, 55.75,37.62).', error: 'Карта недоступна. Координаты можно ввести вручную.', outside: 'Точка вне проекции карты; доступен ручной ввод.', show: 'Выбрать на карте', hide: 'Скрыть карту', hint: 'Нажмите на карту или перетащите метку.' }
+        en: { invalid: 'Enter latitude, longitude (e.g. 55.75,37.62).', error: 'Map unavailable. You can still enter coordinates manually.', outside: 'Saved point is outside the map projection; manual input remains available.', hint: 'Click on the map or drag the marker to choose coordinates.' },
+        ru: { invalid: 'Введите широту, долготу (например, 55.75,37.62).', error: 'Карта недоступна. Координаты можно ввести вручную.', outside: 'Точка вне проекции карты; доступен ручной ввод.', hint: 'Нажмите на карту или перетащите метку.' }
     };
     const instances = new Map();
     function parse(value) {
@@ -38,7 +38,7 @@
             schedule();
         }, 40);
     }
-    function limitedLayer(L, key, lang, failed) {
+    function limitedLayer(L, key, lang, loaded, failed) {
         const Layer = L.GridLayer.extend({
             createTile: function (coords, done) {
                 const tile = document.createElement('img');
@@ -47,7 +47,7 @@
                 const job = {
                     cancelled: false,
                     run: function () {
-                        tile.onload = function () { done(null, tile); };
+                        tile.onload = function () { loaded(); done(null, tile); };
                         tile.onerror = function () { failed(); done(new Error('Tile unavailable'), tile); };
                         tile.src = tileUrl(key, lang, coords);
                     }
@@ -71,7 +71,6 @@
     function mount(wrapper) {
         if (instances.has(wrapper)) return;
         const input = wrapper.querySelector('.yandexcoordstv__input');
-        const toggle = wrapper.querySelector('.yandexcoordstv__toggle');
         const status = wrapper.querySelector('.yandexcoordstv__status');
         const canvas = wrapper.querySelector('.yandexcoordstv__map');
         const runtimeWarning = wrapper.querySelector('.yandexcoordstv__runtime-warning');
@@ -80,14 +79,15 @@
             if (runtimeWarning) runtimeWarning.hidden = kind !== 'tiles';
             if (initWarning) initWarning.hidden = kind !== 'init';
         }
-        if (!input || !toggle || !status || !canvas) return;
+        if (!input || !status || !canvas) return;
         const lang = wrapper.dataset.yctLang === 'ru' ? 'ru' : 'en';
         const t = strings[lang];
         const key = wrapper.dataset.yctKey || '';
         // Discard the key attribute after reading. Tiles API keys are explicitly
         // browser-side, restricted to allowed origins in the provider console.
         wrapper.removeAttribute('data-yct-key');
-        let field = null, map = null, marker = null, resize = null, tilesFailed = false;
+        let field = null, map = null, marker = null, resize = null;
+        let mapStarted = false, tilesReady = false, tilesFailed = false;
         function validator(value) {
             if (String(value).trim() === '') return true; // Ext handles allowBlank.
             if (!parse(value)) return t.invalid;
@@ -124,7 +124,7 @@
                         iconSize: [25, 41], iconAnchor: [12, 41], shadowSize: [41, 41]
                     })
                 }).addTo(map);
-                marker.on('dragend', function () { if (!tilesFailed) selectPoint(marker.getLatLng()); else setMarker(parse(input.value)); });
+                marker.on('dragend', function () { if (tilesReady && !tilesFailed) selectPoint(marker.getLatLng()); else setMarker(parse(input.value)); });
             }
         }
         function selectPoint(latlng) {
@@ -162,25 +162,26 @@
             image.alt = lang === 'ru' ? 'Яндекс Карты' : 'Yandex Maps';
             image.src = wrapper.dataset.yctAssets + 'vendor/yandex/yndex_logo_' + lang + '.svg';
             L.DomEvent.disableClickPropagation(logo);
-            limitedLayer(L, key, lang, function () {
+            limitedLayer(L, key, lang, function () { tilesReady = true; }, function () {
                 tilesFailed = true;
                 showWarning('tiles');
                 status.textContent = t.error;
             }).addTo(map);
             map.on('click', function (event) {
                 // Never persist a point picked on unavailable map tiles.
-                if (!tilesFailed) selectPoint(event.latlng);
+                if (tilesReady && !tilesFailed) selectPoint(event.latlng);
             });
             status.textContent = t.hint;
             setMarker(point);
-            if (global.ResizeObserver) {
-                resize = new ResizeObserver(() => { if (map && !canvas.hidden) map.invalidateSize({ pan: false }); });
-                resize.observe(canvas);
-            }
         }
-        function onToggle() {
+        function layoutMap() {
             if (!key) return;
-            if (!map) {
+            // MODX resource TVs and MIGX fields can mount inside hidden tabs or
+            // windows. Start tiles automatically when the field becomes visible,
+            // not when opening an unrelated Manager tab.
+            if (global.ResizeObserver && (wrapper.clientWidth === 0 || wrapper.clientHeight === 0)) return;
+            if (!mapStarted) {
+                mapStarted = true;
                 try {
                     createMap();
                 } catch (_) {
@@ -189,14 +190,10 @@
                     showWarning('init');
                     status.textContent = t.error;
                 }
-            } else {
-                canvas.hidden = !canvas.hidden;
-                if (!canvas.hidden) map.invalidateSize({ pan: false });
+            } else if (map) {
+                map.invalidateSize({ pan: false });
             }
-            toggle.textContent = canvas.hidden ? t.show : t.hide;
         }
-        toggle.hidden = !key;
-        toggle.addEventListener('click', onToggle);
         input.addEventListener('change', sync);
         input.addEventListener('input', markDirty);
         if (global.Ext && global.MODx && typeof global.MODx.load === 'function') {
@@ -225,13 +222,20 @@
         instances.set(wrapper, function () {
             if (resize) resize.disconnect();
             if (map) map.remove();
-            toggle.removeEventListener('click', onToggle);
             input.removeEventListener('change', sync);
             input.removeEventListener('input', markDirty);
             if (field && global.Ext && global.Ext.getCmp(input.id) === field && typeof field.destroy === 'function') {
                 field.destroy();
             }
         });
+        if (key) {
+            if (global.ResizeObserver) {
+                resize = new global.ResizeObserver(layoutMap);
+                resize.observe(wrapper);
+                resize.observe(canvas);
+            }
+            layoutMap();
+        }
     }
     function scan() {
         instances.forEach((dispose, wrapper) => {
