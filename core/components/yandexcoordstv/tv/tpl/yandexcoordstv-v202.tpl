@@ -14,10 +14,10 @@
                 </strong></p>
                 {if $coordsLang == 'ru'}
                     <p>Координаты можно ввести вручную. Для выбора на карте получите отдельный ключ <a href="https://yandex.ru/maps-api/products/tiles-api" target="_blank" rel="noopener noreferrer">Tiles API Яндекс Карт</a> на бесплатных условиях сервиса в <a href="https://developer.tech.yandex.ru/" target="_blank" rel="noopener noreferrer">кабинете разработчика</a>. В <a href="?a=system/settings" target="_blank" rel="noopener noreferrer">системных настройках MODX</a> (пространство имён yandexcoordstv) заполните <code>yandexcoordstv.tiles_key</code> и включите <code>yandexcoordstv.tiles_enabled</code>.</p>
-                    <p>Ограничьте ключ доменом менеджера. Старый ключ JavaScript API для Tiles API не подходит. <a href="https://yandex.ru/maps-api/docs/tiles-api/index.html" target="_blank" rel="noopener noreferrer">Условия и документация Tiles API</a>.</p>
+                    <p>Проверьте доступные для ключа ограничения и следите за лимитом запросов. Старый ключ JavaScript API для Tiles API не подходит. <a href="https://yandex.ru/maps-api/docs/tiles-api/index.html" target="_blank" rel="noopener noreferrer">Условия и документация Tiles API</a>.</p>
                 {else}
                     <p>You can enter coordinates manually. To pick a point on the map, obtain a separate <a href="https://yandex.ru/maps-api/products/tiles-api" target="_blank" rel="noopener noreferrer">Yandex Maps Tiles API</a> key under its free-use terms in the <a href="https://developer.tech.yandex.ru/" target="_blank" rel="noopener noreferrer">developer dashboard</a>. In <a href="?a=system/settings" target="_blank" rel="noopener noreferrer">MODX System Settings</a> (namespace yandexcoordstv), enter <code>yandexcoordstv.tiles_key</code> and enable <code>yandexcoordstv.tiles_enabled</code>.</p>
-                    <p>Restrict the key to the manager domain. The legacy JavaScript API key is not a Tiles API key. <a href="https://yandex.ru/maps-api/docs/tiles-api/index.html" target="_blank" rel="noopener noreferrer">Tiles API terms and documentation</a>.</p>
+                    <p>Check the key restrictions available for your product and monitor request limits. The legacy JavaScript API key is not a Tiles API key. <a href="https://yandex.ru/maps-api/docs/tiles-api/index.html" target="_blank" rel="noopener noreferrer">Tiles API terms and documentation</a>.</p>
                 {/if}
             </div>
         </div>
@@ -28,9 +28,9 @@
                 {if $coordsLang == 'ru'}Не удалось загрузить подложку карты.{else}Map tiles failed to load.{/if}
             </strong></p>
             {if $coordsLang == 'ru'}
-                <p>Проверьте доступ к Tiles API, ограничения домена ключа, интернет и лимит запросов. Ручной ввод координат остаётся доступен. <a href="https://yandex.ru/maps-api/docs/tiles-api/index.html" target="_blank" rel="noopener noreferrer">Документация Tiles API</a>.</p>
+                <p>Проверьте доступ к Tiles API, настроенные ограничения ключа, интернет и лимит запросов. Ручной ввод координат остаётся доступен. <a href="https://yandex.ru/maps-api/docs/tiles-api/index.html" target="_blank" rel="noopener noreferrer">Документация Tiles API</a>.</p>
             {else}
-                <p>Check Tiles API access, the key's allowed domain, network connectivity and request limits. Manual coordinate input remains available. <a href="https://yandex.ru/maps-api/docs/tiles-api/index.html" target="_blank" rel="noopener noreferrer">Tiles API documentation</a>.</p>
+                <p>Check Tiles API access, configured key restrictions, network connectivity and request limits. Manual coordinate input remains available. <a href="https://yandex.ru/maps-api/docs/tiles-api/index.html" target="_blank" rel="noopener noreferrer">Tiles API documentation</a>.</p>
             {/if}
         </div>
     </div>
