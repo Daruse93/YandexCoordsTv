@@ -1,4 +1,5 @@
-2.0.0-beta (MODX 3 only)
+2.0.1-beta (MODX 3 only)
+- Versioned renderer and Smarty template paths to bypass retained legacy compiled caches on upgrade.
 - Namespaced TV input, system-settings resolver and transport builder.
 - Manual coordinate input; optional Yandex Tiles API browser key with locally vendored Leaflet.
 - Store clicked/dragged own point without geocoding, preserve old TV name, stored values and settings.

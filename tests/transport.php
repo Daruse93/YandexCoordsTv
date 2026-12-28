@@ -58,6 +58,13 @@ function seedTV($modx, $name, $value) {
 }
 $oldId = null;
 if ($scenario === 'upgrade') {
+    // Historical on-disk files intentionally retained; the new event must use a
+    // different directory and template path, bypassing old compiled caches.
+    $legacyPath = MODX_CORE_PATH . 'components/yandexcoordstv/tv/';
+    mkdir($legacyPath . 'input', 0777, true);
+    mkdir($legacyPath . 'tpl', 0777, true);
+    copy($argv[4], $legacyPath . 'input/yandexcoordstv.class.php');
+    copy($argv[5], $legacyPath . 'tpl/yandexcoordstv.tpl');
     // Reproduce legacy package DB state from actual old plugin source. This is a
     // fixture, not a claim to have installed the original 2019 transport ZIP.
     $old = packageRecord($modx, 'yandexcoordstv-1.0.2-beta', 1);
@@ -77,7 +84,7 @@ if ($scenario === 'upgrade') {
     setting($modx, 'yandexcoordstv.tiles_key', 'test-tile-key');
     [$tvId, $resourceId] = seedTV($modx, 'coordsLegacy', '44.790387,20.475094');
 }
-$signature = 'yandexcoordstv-2.0.0-beta';
+$signature = 'yandexcoordstv-2.0.1-beta';
 $p = $modx->getObject(modTransportPackage::class, ['signature' => $signature]) ?: packageRecord($modx, $signature, 2);
 check($p->install(), 'MODX package install returned success');
 $modx->getCacheManager()->refresh();
@@ -99,7 +106,7 @@ if ($scenario === 'clean') {
     check($enabled->get('value') === '1' && $key->get('value') === 'test-tile-key', 'existing Tiles configuration preserved');
     check($modx->getObject(modSystemSetting::class, 'yandex_coords_tv_api_key')->get('value') === 'legacy-test-key', 'legacy API key preserved');
 }
-check(is_file(MODX_CORE_PATH . 'components/yandexcoordstv/tv/input/yandexcoordstv.class.php'), 'renderer installed');
+check(is_file(MODX_CORE_PATH . 'components/yandexcoordstv/tv/input-v2/yandexcoordstv.class.php'), 'renderer installed');
 check(is_file(MODX_ASSETS_PATH . 'components/yandexcoordstv/vendor/leaflet/leaflet.js'), 'local Leaflet installed');
 $tv = $modx->getObject(modTemplateVar::class, $tvId);
 $row = $modx->getObject(modTemplateVarResource::class, ['tmplvarid' => $tvId, 'contentid' => $resourceId]);

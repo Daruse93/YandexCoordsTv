@@ -3,14 +3,14 @@ $corePath = $modx->getOption('core_path', null, MODX_CORE_PATH) . 'components/ya
 $assetsUrl = $modx->getOption('assets_url', null, MODX_ASSETS_URL) . 'components/yandexcoordstv/';
 switch ($modx->event->name) {
     case 'OnTVInputRenderList':
-        $modx->event->output($corePath . 'tv/input/');
+        $modx->event->output($corePath . 'tv/input-v2/');
         break;
     case 'OnDocFormRender':
     case 'OnManagerPageBeforeRender':
         // Local assets only. Also load in manager CMPs that render TVs through MIGX.
         $modx->regClientCSS($assetsUrl . 'vendor/leaflet/leaflet.css');
-        $modx->regClientCSS($assetsUrl . 'css/mgr/default.css?v=2.0.0');
+        $modx->regClientCSS($assetsUrl . 'css/mgr/default.css?v=2.0.1');
         $modx->regClientStartupScript($assetsUrl . 'vendor/leaflet/leaflet.js');
-        $modx->regClientStartupScript($assetsUrl . 'js/mgr/yandexcoordstv.js?v=2.0.0');
+        $modx->regClientStartupScript($assetsUrl . 'js/mgr/yandexcoordstv.js?v=2.0.1');
         break;
 }
