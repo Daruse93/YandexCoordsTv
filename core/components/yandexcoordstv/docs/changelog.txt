@@ -1,16 +1,8 @@
-1.0.2-beta
-==============
-- Добавлена системная настройка yandex_coords_tv_api_key для API ключ яндекса
-- Есть возможность при установке\обновлении указывать API ключ яндекса
-
-1.0.1-beta
-==============
-Поправлено:
-- Перемещение метки вместе с координатами
-- Теперь ищутся координаты точки, а не ближайшего объекта
-- Поправлена визуальная часть
-(PS: при обновлении удалити плагин YandexCoordsTv)
-
-1.0.0-beta
-==============
-- Первый релиз
+2.0.0-beta (MODX 3 only)
+- Namespaced TV input, system-settings resolver and transport builder.
+- Manual coordinate input; optional Yandex Tiles API browser key with locally vendored Leaflet.
+- Store clicked/dragged own point without geocoding, preserve old TV name, stored values and settings.
+- Responsive layout and independent TV instances.
+- No jQuery, document.write or private API internals.
+- Legacy JS API key preserved but unused. No address search/geocoding.
+- Draft: real MODX clean install/upgrade and MIGX + licensed live tiles need verification before release.

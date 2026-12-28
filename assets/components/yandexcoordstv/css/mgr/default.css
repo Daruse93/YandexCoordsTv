@@ -1,21 +1,10 @@
-.yandexcoordstv__wrapper{
-    position: relative;
-    width: 800px;
-    height: 400px;
-}
-
-.yandexcoordstv__map{
-    width: 100%;
-    height: 375px;
-    margin: 0px 0;
-}
-
-.yandexcoordstv__map__inner{
-    width: 100%;
-    height: 100%;
-    margin: 0px 0;
-}
-
-.yandexcoordstv__input{
-    width: calc(100% - 10px);
-}
+.yandexcoordstv__wrapper { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
+.yandexcoordstv__wrapper [hidden] { display: none !important; }
+.yandexcoordstv__input { width: 100% !important; max-width: 100%; box-sizing: border-box; }
+.yandexcoordstv__actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
+.yandexcoordstv__toggle { padding: 5px 10px; cursor: pointer; }
+.yandexcoordstv__status { font-size: 12px; overflow-wrap: anywhere; }
+.yandexcoordstv__map { width: 100%; height: 360px; height: clamp(220px, 45vh, 400px); background: #e4e7eb; z-index: 0; }
+.yandexcoordstv__logo { position: absolute; right: 0; bottom: 0; z-index: 1000; display: block; }
+.yandexcoordstv__logo img { display: block; width: auto; height: 48px; max-width: none; }
+.yandexcoordstv__map .leaflet-control-attribution { margin-right: 95px; }
