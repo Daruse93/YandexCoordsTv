@@ -1,0 +1,96 @@
+name: MODX transport integration
+on:
+  pull_request:
+  push:
+    branches: [modx3-update]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [clean, upgrade]
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-root
+          MYSQL_DATABASE: modx
+          MYSQL_USER: modx
+          MYSQL_PASSWORD: ci-modx
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping -h localhost" --health-interval=10s --health-timeout=5s --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql, mysqli, gd, curl, mbstring, zip, dom, xml
+      - name: Download MODX 3.2.5 official package
+        run: |
+          curl --fail --location --retry 3 https://modx.s3.amazonaws.com/releases/3.2.5/modx-3.2.5-pl.zip -o "$RUNNER_TEMP/modx.zip"
+          unzip -q "$RUNNER_TEMP/modx.zip" -d "$RUNNER_TEMP"
+          test -d "$RUNNER_TEMP/modx-3.2.5-pl/setup"
+          echo "MODX_SITE=$RUNNER_TEMP/modx-3.2.5-pl" >> "$GITHUB_ENV"
+      - name: Install disposable MODX 3
+        run: |
+          cat > "$RUNNER_TEMP/modx-config.xml" <<EOF
+          <modx>
+            <database_type>mysql</database_type>
+            <database_server>127.0.0.1:3306</database_server>
+            <database>modx</database>
+            <database_user>modx</database_user>
+            <database_password>ci-modx</database_password>
+            <database_connection_charset>utf8mb4</database_connection_charset>
+            <database_charset>utf8mb4</database_charset>
+            <database_collation>utf8mb4_general_ci</database_collation>
+            <table_prefix>modx_</table_prefix>
+            <http_host>127.0.0.1:8080</http_host>
+            <https_port>443</https_port>
+            <inplace>0</inplace>
+            <unpacked>0</unpacked>
+            <language>en</language>
+            <cmsadmin>ci-admin</cmsadmin>
+            <cmspassword>DisposableCiPassword987!</cmspassword>
+            <cmsadminemail>ci@example.invalid</cmsadminemail>
+            <core_path>$MODX_SITE/core/</core_path>
+            <context_mgr_path>$MODX_SITE/manager/</context_mgr_path>
+            <context_mgr_url>/manager/</context_mgr_url>
+            <context_connectors_path>$MODX_SITE/connectors/</context_connectors_path>
+            <context_connectors_url>/connectors/</context_connectors_url>
+            <context_web_path>$MODX_SITE/</context_web_path>
+            <context_web_url>/</context_web_url>
+            <remove_setup_directory>0</remove_setup_directory>
+          </modx>
+          EOF
+          cd "$MODX_SITE/setup"
+          php ./index.php --installmode=new --config="$RUNNER_TEMP/modx-config.xml"
+          test -f "$MODX_SITE/config.core.php"
+          test -f "$MODX_SITE/core/config/config.inc.php"
+      - name: Build MODX transport ZIP
+        run: |
+          php _build/build.transport.php "$MODX_SITE"
+          test -s "$MODX_SITE/core/packages/yandexcoordstv-2.0.0-beta.transport.zip"
+          unzip -tq "$MODX_SITE/core/packages/yandexcoordstv-2.0.0-beta.transport.zip"
+      - name: Install ZIP and check database objects
+        run: |
+          git show 63f1672980f66b38a5082edf3b21c2a5c7069b81:core/components/yandexcoordstv/elements/plugins/plugin.yandexcoordstv.php > "$RUNNER_TEMP/legacy-plugin.php"
+          php tests/transport.php "$MODX_SITE" ${{ matrix.scenario }} "$RUNNER_TEMP/legacy-plugin.php"
+      - name: Preserve verified transport and hash
+        if: matrix.scenario == 'clean'
+        run: |
+          mkdir -p "$RUNNER_TEMP/package-artifact"
+          cp "$MODX_SITE/core/packages/yandexcoordstv-2.0.0-beta.transport.zip" "$RUNNER_TEMP/package-artifact/"
+          cd "$RUNNER_TEMP/package-artifact"
+          sha256sum *.zip > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: matrix.scenario == 'clean'
+        with:
+          name: yandexcoordstv-2.0.0-beta
+          path: ${{ runner.temp }}/package-artifact/
+          retention-days: 7
