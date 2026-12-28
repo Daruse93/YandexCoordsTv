@@ -40,12 +40,15 @@ $plugin->fromArray([
     'plugincode' => preg_replace('/^<\?php\s*/', '', $code),
     'static' => false,
 ]);
+$events = [];
 foreach (['OnTVInputRenderList', 'OnDocFormRender', 'OnManagerPageBeforeRender'] as $name) {
     $event = $modx->newObject(modPluginEvent::class);
     $event->fromArray(['event' => $name, 'priority' => 0, 'propertyset' => 0], '', true, true);
-    $plugin->addMany([$event]);
+    $events[] = $event;
 }
-$category->addMany([$plugin]);
+$plugin->addMany($events);
+$plugins = [$plugin];
+$category->addMany($plugins);
 $vehicle = $builder->createVehicle($category, [
     xPDOTransport::UNIQUE_KEY => 'category',
     xPDOTransport::PRESERVE_KEYS => false,

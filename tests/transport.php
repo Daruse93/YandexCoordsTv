@@ -36,7 +36,7 @@ function packageRecord($modx, $signature, $major) {
     $p->fromArray([
         'signature' => $signature, 'package_name' => 'yandexcoordstv', 'version_major' => $major,
         'version_minor' => 0, 'version_patch' => $major === 1 ? 2 : 0, 'release' => 'beta',
-        'state' => 1, 'workspace' => 1, 'created' => date('Y-m-d H:i:s'),
+        'source' => $signature . '.transport.zip', 'state' => 1, 'workspace' => 1, 'created' => date('Y-m-d H:i:s'),
     ], '', true, true);
     check($p->save(), "register $signature");
     return $p;
@@ -83,10 +83,10 @@ check($p->install(), 'MODX package install returned success');
 $modx->getCacheManager()->refresh();
 $plugin = $modx->getObject(modPlugin::class, ['name' => 'YandexCoordsTv']);
 check($plugin && str_contains($plugin->get('plugincode'), 'vendor/leaflet/leaflet.js'), 'new plugin source installed');
-check($modx->getCount(modPlugin::class, ['name' => 'YandexCoordsTv']) === 1, 'one plugin only');
+check((int)$modx->getCount(modPlugin::class, ['name' => 'YandexCoordsTv']) === 1, 'one plugin only');
 if ($oldId) check($plugin->get('id') == $oldId, 'legacy plugin ID preserved');
 foreach (['OnTVInputRenderList', 'OnDocFormRender', 'OnManagerPageBeforeRender'] as $name) {
-    check($modx->getCount(modPluginEvent::class, ['pluginid' => $plugin->get('id'), 'event' => $name]) === 1, "one event $name");
+    check((int)$modx->getCount(modPluginEvent::class, ['pluginid' => $plugin->get('id'), 'event' => $name]) === 1, "one event $name");
 }
 check((bool)$modx->getObject(modNamespace::class, 'yandexcoordstv'), 'namespace installed');
 $enabled = $modx->getObject(modSystemSetting::class, 'yandexcoordstv.tiles_enabled');
