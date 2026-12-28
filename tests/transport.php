@@ -9,6 +9,7 @@ use MODX\Revolution\modTemplateVarResource;
 use MODX\Revolution\modTemplateVarTemplate;
 use MODX\Revolution\modResource;
 use MODX\Revolution\modNamespace;
+use MODX\Revolution\modLexiconEntry;
 use MODX\Revolution\Transport\modTransportPackage;
 use MODX\Revolution\Processors\Workspace\Packages\ScanLocal;
 function check($test, $message) {
@@ -96,6 +97,12 @@ foreach (['OnTVInputRenderList', 'OnDocFormRender', 'OnManagerPageBeforeRender']
     check((int)$modx->getCount(modPluginEvent::class, ['pluginid' => $plugin->get('id'), 'event' => $name]) === 1, "one event $name");
 }
 check((bool)$modx->getObject(modNamespace::class, 'yandexcoordstv'), 'namespace installed');
+// An actual database lexicon override must survive native lookup in the manager.
+$override = $modx->newObject(modLexiconEntry::class);
+$override->fromArray(['namespace'=>'yandexcoordstv', 'topic'=>'default', 'language'=>'en', 'name'=>'yandexcoordstv.js_hint', 'value'=>'Click on the map or drag the marker to choose coordinates. [CI override]']);
+check($override->save(), 'native MODX English lexicon override persisted');
+$modx->lexicon->clearCache();
+
 $enabled = $modx->getObject(modSystemSetting::class, 'yandexcoordstv.tiles_enabled');
 $key = $modx->getObject(modSystemSetting::class, 'yandexcoordstv.tiles_key');
 check((bool)$enabled && (bool)$key, 'settings installed');

@@ -38,7 +38,7 @@ const path = require('node:path');
         const field = wrapper.locator('.yandexcoordstv__input');
         assert.equal(await field.inputValue(), '44.790387,20.475094');
         assert.equal(await wrapper.getAttribute('data-yct-lang'), 'en');
-        assert.match(await wrapper.getAttribute('data-yct-hint'), /Click on the map/);
+        assert.match(await wrapper.getAttribute('data-yct-hint'), /Click on the map.*\[CI override\]/, 'native database lexicon override renders');
         if (scenario === 'clean') {
             assert.equal(await wrapper.locator('.yandexcoordstv__toggle').count(), 0);
             assert.equal(await wrapper.locator('.yandexcoordstv__map').isVisible(), false);
