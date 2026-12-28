@@ -1,0 +1,126 @@
+name: MODX transport integration
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - scenario: clean
+            case: clean
+            modx: '3.2.5'
+            php: '8.3'
+          - scenario: upgrade
+            case: upgrade
+            modx: '3.2.4'
+            php: '8.5'
+          - scenario: clean
+            case: clean-modx30
+            modx: '3.0.6'
+            php: '8.1'
+          - scenario: clean
+            case: clean-modx31
+            modx: '3.1.1'
+            php: '8.1'
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-root
+          MYSQL_DATABASE: modx
+          MYSQL_USER: modx
+          MYSQL_PASSWORD: ci-modx
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping -h localhost" --health-interval=10s --health-timeout=5s --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: pdo_mysql, mysqli, gd, curl, mbstring, zip, dom, xml
+      - name: Download official MODX package
+        run: |
+          curl --fail --location --retry 3 https://modx.s3.amazonaws.com/releases/${{ matrix.modx }}/modx-${{ matrix.modx }}-pl.zip -o "$RUNNER_TEMP/modx.zip"
+          unzip -q "$RUNNER_TEMP/modx.zip" -d "$RUNNER_TEMP"
+          test -d "$RUNNER_TEMP/modx-${{ matrix.modx }}-pl/setup"
+          echo "MODX_SITE=$RUNNER_TEMP/modx-${{ matrix.modx }}-pl" >> "$GITHUB_ENV"
+      - name: Install disposable MODX 3
+        run: |
+          cat > "$RUNNER_TEMP/modx-config.xml" <<EOF
+          <modx>
+            <database_type>mysql</database_type>
+            <database_server>127.0.0.1:3306</database_server>
+            <database>modx</database>
+            <database_user>modx</database_user>
+            <database_password>ci-modx</database_password>
+            <database_connection_charset>utf8mb4</database_connection_charset>
+            <database_charset>utf8mb4</database_charset>
+            <database_collation>utf8mb4_general_ci</database_collation>
+            <table_prefix>modx_</table_prefix>
+            <http_host>127.0.0.1:8080</http_host>
+            <https_port>443</https_port>
+            <inplace>0</inplace>
+            <unpacked>0</unpacked>
+            <language>en</language>
+            <cmsadmin>ci-admin</cmsadmin>
+            <cmspassword>DisposableCiPassword987!</cmspassword>
+            <cmsadminemail>ci@example.invalid</cmsadminemail>
+            <core_path>$MODX_SITE/core/</core_path>
+            <context_mgr_path>$MODX_SITE/manager/</context_mgr_path>
+            <context_mgr_url>/manager/</context_mgr_url>
+            <context_connectors_path>$MODX_SITE/connectors/</context_connectors_path>
+            <context_connectors_url>/connectors/</context_connectors_url>
+            <context_web_path>$MODX_SITE/</context_web_path>
+            <context_web_url>/</context_web_url>
+            <remove_setup_directory>0</remove_setup_directory>
+          </modx>
+          EOF
+          cd "$MODX_SITE/setup"
+          php ./index.php --installmode=new --config="$RUNNER_TEMP/modx-config.xml"
+          test -f "$MODX_SITE/config.core.php"
+          test -f "$MODX_SITE/core/config/config.inc.php"
+      - name: Build MODX transport ZIP
+        run: |
+          php _build/build.transport.php "$MODX_SITE"
+          test -s "$MODX_SITE/core/packages/yandexcoordstv-2.0.4-pl.transport.zip"
+          unzip -tq "$MODX_SITE/core/packages/yandexcoordstv-2.0.4-pl.transport.zip"
+      - name: Install ZIP and check database objects
+        run: |
+          git show 63f1672980f66b38a5082edf3b21c2a5c7069b81:core/components/yandexcoordstv/elements/plugins/plugin.yandexcoordstv.php > "$RUNNER_TEMP/legacy-plugin.php"
+          git show 63f1672980f66b38a5082edf3b21c2a5c7069b81:core/components/yandexcoordstv/tv/input/yandexcoordstv.class.php > "$RUNNER_TEMP/legacy-render.php"
+          git show 63f1672980f66b38a5082edf3b21c2a5c7069b81:core/components/yandexcoordstv/tv/tpl/yandexcoordstv.tpl > "$RUNNER_TEMP/legacy-template.tpl"
+          php tests/transport.php "$MODX_SITE" ${{ matrix.scenario }} "$RUNNER_TEMP/legacy-plugin.php" "$RUNNER_TEMP/legacy-render.php" "$RUNNER_TEMP/legacy-template.tpl"
+      - name: Test actual MODX manager with browser
+        run: |
+          npm install --no-save --no-package-lock playwright@1.58.2
+          npx playwright install chromium --with-deps
+          mkdir -p "$RUNNER_TEMP/qa-ui"
+          php -S 127.0.0.1:8080 -t "$MODX_SITE" > "$RUNNER_TEMP/qa-ui/php-server.log" 2>&1 &
+          for i in {1..20}; do curl --fail --silent http://127.0.0.1:8080/manager/ >/dev/null && break; sleep 1; done
+          node tests/browser.cjs ${{ matrix.scenario }} "$RUNNER_TEMP/qa-ui"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qa-ui-${{ matrix.case }}
+          path: ${{ runner.temp }}/qa-ui/
+          retention-days: 7
+      - name: Preserve verified transport and hash
+        if: matrix.case == 'clean'
+        run: |
+          mkdir -p "$RUNNER_TEMP/package-artifact"
+          cp "$MODX_SITE/core/packages/yandexcoordstv-2.0.4-pl.transport.zip" "$RUNNER_TEMP/package-artifact/"
+          cd "$RUNNER_TEMP/package-artifact"
+          sha256sum *.zip > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: matrix.case == 'clean'
+        with:
+          name: yandexcoordstv-2.0.4-pl
+          path: ${{ runner.temp }}/package-artifact/
+          retention-days: 7

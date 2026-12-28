@@ -1,26 +1,29 @@
 <?php
-/** @var $modx modX */
-if (!$modx = $object->xpdo AND !$object->xpdo instanceof modX) {
-    return true;
-}
-/** @var $options */
-switch ($options[xPDOTransport::PACKAGE_ACTION]) {
-    case xPDOTransport::ACTION_INSTALL:
-    case xPDOTransport::ACTION_UPGRADE:
-        if (!$tmp = $modx->getObject('modSystemSetting', array('key' => 'yandex_coords_tv_api_key'))) {
-            $tmp = $modx->newObject('modSystemSetting');
-        }
-        $tmp->fromArray(array(
-            'namespace' => 'yandexcoordstv',
-            'area'      => 'api',
-            'xtype'     => 'textfield',
-            'value'     => !empty($options['apikey']) ? trim($options['apikey']) : '' ,
-            'key'       => 'yandex_coords_tv_api_key',
-        ), '', true, true);
-        $tmp->save();
+use MODX\Revolution\modSystemSetting;
+use MODX\Revolution\modX;
+use xPDO\Transport\xPDOTransport;
 
-        break;
-    case xPDOTransport::ACTION_UNINSTALL:
-        break;
+$modx = $object->xpdo ?? null;
+if (!$modx instanceof modX) {
+    return false;
+}
+if (in_array($options[xPDOTransport::PACKAGE_ACTION] ?? null, [xPDOTransport::ACTION_INSTALL, xPDOTransport::ACTION_UPGRADE], true)) {
+    // Never change or delete the old JS API key, or existing Tiles settings.
+    foreach ([
+        'yandexcoordstv.tiles_enabled' => ['xtype' => 'combo-boolean', 'value' => '0'],
+        'yandexcoordstv.tiles_key' => ['xtype' => 'textfield', 'value' => ''],
+    ] as $key => $defaults) {
+        if (!$modx->getObject(modSystemSetting::class, ['key' => $key])) {
+            $setting = $modx->newObject(modSystemSetting::class);
+            $setting->fromArray($defaults + [
+                'key' => $key,
+                'namespace' => 'yandexcoordstv',
+                'area' => 'api',
+            ], '', true, true);
+            if (!$setting->save()) {
+                return false;
+            }
+        }
+    }
 }
 return true;

@@ -1,16 +1,19 @@
-1.0.2-beta
-==============
-- Добавлена системная настройка yandex_coords_tv_api_key для API ключ яндекса
-- Есть возможность при установке\обновлении указывать API ключ яндекса
+2.0.4-pl (MODX 3.0.6+, PHP 8.1+)
+- Use native MODX lexicon keys for all field messages, respecting effective Manager culture (RU/EN), including tile-error and zoom controls.
+- Automatically display the configured map when a TV becomes visible; remove Pick on map / Hide map.
+- Keep manual input on missing/disabled or failed Tiles access; explain that newly generated keys may need activation time.
+- Prevent selection before a tile is loaded and after tile errors; keep form save and draggable markers.
+- Fingerprint manager assets and renderer/template paths to avoid stale upgrade caches.
+- Verified clean installation on MODX 3.0.6 / PHP 8.1, 3.1.1 / PHP 8.1, 3.2.5 / PHP 8.3, legacy migration fixture on 3.2.4 / PHP 8.5, and real Yandex Tiles on FastDieta MODX 3.2.5. MIGX integration is not certified.
 
-1.0.1-beta
-==============
-Поправлено:
-- Перемещение метки вместе с координатами
-- Теперь ищутся координаты точки, а не ближайшего объекта
-- Поправлена визуальная часть
-(PS: при обновлении удалити плагин YandexCoordsTv)
-
-1.0.0-beta
-==============
-- Первый релиз
+2.0.3-beta (MODX 3 only)
+- Versioned physical JS/CSS asset filenames to avoid stale static hosting caches even when query strings change.
+- Native MODX red setup warning with RU/EN instructions for missing/disabled Tiles key; distinct runtime and local asset errors.
+- Versioned renderer and Smarty template paths to bypass retained legacy compiled caches on upgrade.
+- Namespaced TV input, system-settings resolver and transport builder.
+- Manual coordinate input; optional Yandex Tiles API browser key with locally vendored Leaflet.
+- Store clicked/dragged own point without geocoding, preserve old TV name, stored values and settings.
+- Responsive layout and independent TV instances.
+- No jQuery, document.write or private API internals.
+- Legacy JS API key preserved but unused. No address search/geocoding.
+- Draft: real MODX clean install/upgrade and MIGX + licensed live tiles need verification before release.

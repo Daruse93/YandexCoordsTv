@@ -1,0 +1,23 @@
+.yandexcoordstv__wrapper { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
+.yandexcoordstv__wrapper [hidden] { display: none !important; }
+.yandexcoordstv__input { width: 100% !important; max-width: 100%; box-sizing: border-box; }
+.yandexcoordstv__actions { margin: 6px 0; }
+.yandexcoordstv__status { font-size: 12px; overflow-wrap: anywhere; }
+.yandexcoordstv__map { width: 100%; height: 360px; height: clamp(220px, 45vh, 400px); background: #e4e7eb; z-index: 0; }
+.yandexcoordstv__logo { position: absolute; right: 0; bottom: 0; z-index: 1000; display: block; }
+.yandexcoordstv__logo img { display: block; width: auto; height: 48px; max-width: none; }
+.yandexcoordstv__map .leaflet-control-attribution { margin-right: 95px; }
+
+/* MODX 3 native error.tpl classes; identical local fallback for MIGX dialogs outside #modx-content. */
+.yandexcoordstv__warning { margin: 0 0 10px; }
+.yandexcoordstv__warning .error_container {
+    padding: 10px;
+    border: 2px solid #CF1124;
+    background: #f99;
+    border-radius: 3px;
+    color: #09121c;
+    overflow-wrap: anywhere;
+}
+.yandexcoordstv__warning .error_container p { margin: 0 0 6px; line-height: 1.45; }
+.yandexcoordstv__warning .error_container p:last-child { margin-bottom: 0; }
+.yandexcoordstv__warning .error_container a { text-decoration: underline; }
